@@ -1,1 +1,121 @@
 
+name: extract-daily
+# Automatic landing delivery: BigQuery API -> one JSONL per site/day -> S3,
+# then trigger the Databricks Job. Credentials only via GitHub secrets/OIDC.
+#
+# Schedule honesty note: the cron below is for a LIVE GA4 BigQuery export.
+# The current source is the historical public sample (2021-01-25..27), so
+# scheduled runs are gated OFF until Angela sets repository variable
+# WEB_TRACKING_SCHEDULE_ENABLED=true (live source + GCP credentials +
+# billing decision approved). Until then use workflow_dispatch backfill.
+on:
+  schedule:
+    - cron: "19 4 * * *"  # 04:19 Australia/Sydney nightly (Angela's choice)
+      timezone: "Australia/Sydney"
+      # GitHub scheduled runs can be delayed or dropped; this job is
+      # idempotent (same S3 key overwrite) and re-runs the most recent
+      # 1 day for late data, so a missed run self-heals next run.
+  workflow_dispatch:
+    inputs:
+      site_id:
+        description: "site_id, or blank/all for every enabled site"
+        required: false
+        default: ""
+      event_date:
+        description: "Backfill start date YYYY-MM-DD (e.g. 2021-01-25)"
+        required: true
+        default: "2021-01-25"
+      end_date:
+        description: "Backfill end date YYYY-MM-DD (e.g. 2021-01-27)"
+        required: false
+        default: "2021-01-27"
+      trigger_databricks:
+        description: "Trigger Databricks Job after upload"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  id-token: write  # OIDC for GCP workload identity + AWS role
+
+concurrency:
+  group: extract-daily
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    # Scheduled runs stay off for the historical sample; dispatch always runs.
+    if: github.event_name == 'workflow_dispatch' || vars.WEB_TRACKING_SCHEDULE_ENABLED == 'true'
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-cloud-bigquery boto3
+
+      # GCP auth: workload identity federation (preferred, no key file).
+      # Secrets: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT.
+      # Sandbox has no service accounts: unattended API extract needs a
+      # real GCP project; enabling billing is Angela's explicit decision.
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      # AWS auth: OIDC role, least privilege PutObject on
+      # s3://databricks-stock-stream/web-tracking/landing/* only.
+      # Secret: AWS_ROLE_ARN.
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Extract scheduled (yesterday + late re-run day per site)
+        if: github.event_name == 'schedule'
+        run: python scripts/run_automated_extract.py --mode scheduled
+
+      - name: Extract backfill (dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        run: >
+          python scripts/run_automated_extract.py --mode backfill
+          --site-id "${{ inputs.site_id }}"
+          --event-date "${{ inputs.event_date }}"
+          --end-date "${{ inputs.end_date }}"
+
+      # Trigger Databricks Job web_tracking_daily via Jobs API.
+      # Secrets: DATABRICKS_HOST, DATABRICKS_TOKEN. Variable: DATABRICKS_JOB_ID.
+      # Runs on schedule, or on dispatch when trigger_databricks=true.
+      # Fails visibly if trigger requested but secrets/variable missing.
+      - name: Trigger Databricks Job
+        if: github.event_name == 'schedule' || inputs.trigger_databricks
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_JOB_ID: ${{ vars.DATABRICKS_JOB_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DATABRICKS_HOST" ] || [ -z "$DATABRICKS_TOKEN" ] || [ -z "$DATABRICKS_JOB_ID" ]; then
+            echo "STOP: DATABRICKS_HOST/DATABRICKS_TOKEN secrets or DATABRICKS_JOB_ID variable missing"
+            exit 1
+          fi
+          python3 - <<'PYEOF'
+          import json, os, urllib.request
+          summary = json.load(open("extract-summary.json"))
+          for site_id in summary["sites"]:  # one Job run per site
+              body = {"job_id": int(os.environ["DATABRICKS_JOB_ID"]),
+                      "job_parameters": {"site_id": site_id,
+                                         "event_date": summary["event_date"],
+                                         "end_date": summary["end_date"]}}
+              req = urllib.request.Request(
+                  os.environ["DATABRICKS_HOST"].rstrip("/") + "/api/2.2/jobs/run-now",
+                  data=json.dumps(body).encode(),
+                  headers={"Authorization": "Bearer " + os.environ["DATABRICKS_TOKEN"],
+                           "Content-Type": "application/json"})
+              with urllib.request.urlopen(req) as resp:
+                  print(site_id, resp.read().decode())
+          PYEOF
