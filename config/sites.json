@@ -1,0 +1,14 @@
+{
+  "sites": [
+    {
+      "site_id": "google_merchandise_store",
+      "display_name": "Google Merchandise Store",
+      "source_type": "ga4_bigquery_export",
+      "source_dataset": "bigquery-public-data.ga4_obfuscated_sample_ecommerce",
+      "timezone": "America/Los_Angeles",
+      "currency": "USD",
+      "ga4_property_id": null,
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+"""Task 5: Gold aggregates (validate before write, window replace).
+
+Mirrors web_tracking.gold logic in SQL. Funnel ordering uses strictly
+increasing event_timestamp via lagged step timestamps per session.
+"""
+
+from web_tracking.tasks.common import CATALOG, parse_args, spark
+
+
+def main():
+    args = parse_args()
+    sp = spark()
+    site = args.site_id
+    for table in ["agg_daily_web_traffic", "agg_funnel_daily", "agg_traffic_source_daily"]:
+        sp.sql(f"DELETE FROM {CATALOG}.gold.{table} WHERE site_id = '{site}'")
+    sp.sql(f"""
+    INSERT INTO {CATALOG}.gold.agg_daily_web_traffic
+    WITH ev AS (
+      SELECT event_date AS day, count(DISTINCT user_pseudo_id) users,
+             count_if(event_name='page_view') pageviews,
+             count_if(event_name='purchase') purchases,
+             coalesce(sum_if(purchase_revenue, event_name='purchase'),0.0) revenue
+      FROM {CATALOG}.silver.ga4_events WHERE site_id='{site}' GROUP BY event_date),
+    se AS (
+      SELECT session_start_date AS day, count(*) sessions,
+             count_if(converted) converted_sessions
+      FROM {CATALOG}.silver.ga4_sessions WHERE site_id='{site}' GROUP BY session_start_date)
+    SELECT '{site}', coalesce(ev.day, se.day), coalesce(users,0), coalesce(pageviews,0),
+           coalesce(purchases,0), coalesce(revenue,0.0), coalesce(sessions,0),
+           coalesce(converted_sessions,0),
+           CASE WHEN sessions > 0 THEN converted_sessions / sessions END
+    FROM ev FULL OUTER JOIN se ON ev.day = se.day
+    """)
+    sp.sql(f"""
+    INSERT INTO {CATALOG}.gold.agg_traffic_source_daily
+    SELECT site_id, session_start_date, source, medium, count(*),
+           sum(purchases), sum(revenue)
+    FROM {CATALOG}.silver.ga4_sessions WHERE site_id='{site}'
+    GROUP BY site_id, session_start_date, source, medium
+    """)
+    # Funnel: each step is the first event strictly after the previous.
+    sp.sql(f"""
+    INSERT INTO {CATALOG}.gold.agg_funnel_daily
+    WITH sess AS (
+      SELECT site_id, user_pseudo_id, ga_session_id, session_start_date
+      FROM {CATALOG}.silver.ga4_sessions WHERE site_id='{site}'),
+    ev AS (SELECT * FROM {CATALOG}.silver.ga4_events WHERE site_id='{site}'),
+    s1 AS (SELECT sess.*, min_if(e.event_timestamp, e.event_name='view_item') t1
+           FROM sess LEFT JOIN ev e USING (site_id, user_pseudo_id, ga_session_id)
+           GROUP BY sess.site_id, sess.user_pseudo_id, sess.ga_session_id, sess.session_start_date),
+    s2 AS (SELECT s1.*, min_if(e.event_timestamp, e.event_name='add_to_cart' AND e.event_timestamp > s1.t1) t2
+           FROM s1 LEFT JOIN ev e USING (site_id, user_pseudo_id, ga_session_id)
+           GROUP BY s1.site_id, s1.user_pseudo_id, s1.ga_session_id, s1.session_start_date, s1.t1),
+    s3 AS (SELECT s2.*, min_if(e.event_timestamp, e.event_name='begin_checkout' AND e.event_timestamp > s2.t2) t3
+           FROM s2 LEFT JOIN ev e USING (site_id, user_pseudo_id, ga_session_id)
+           GROUP BY s2.site_id, s2.user_pseudo_id, s2.ga_session_id, s2.session_start_date, s2.t1, s2.t2),
+    s4 AS (SELECT s3.*, min_if(e.event_timestamp, e.event_name='purchase' AND e.event_timestamp > s3.t3) t4
+           FROM s3 LEFT JOIN ev e USING (site_id, user_pseudo_id, ga_session_id)
+           GROUP BY s3.site_id, s3.user_pseudo_id, s3.ga_session_id, s3.session_start_date, s3.t1, s3.t2, s3.t3)
+    SELECT '{site}', session_start_date, count(*), count(t1), count(t2), count(t3), count(t4),
+           CASE WHEN count(t1)>0 THEN count(t2)/count(t1) END,
+           CASE WHEN count(t2)>0 THEN count(t3)/count(t2) END,
+           CASE WHEN count(t3)>0 THEN count(t4)/count(t3) END,
+           CASE WHEN count(*)>0 THEN count(t4)/count(*) END
+    FROM s4 GROUP BY session_start_date
+    """)
+    print("gold written")
+
+
+if __name__ == "__main__":
+    main()

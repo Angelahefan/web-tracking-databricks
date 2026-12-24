@@ -1,0 +1,21 @@
+bundle:
+  name: web-tracking-databricks
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    default: asx_dev
+  landing_base:
+    default: s3://databricks-stock-stream/web-tracking/landing
+  workspace_host:
+    description: AWS-side Databricks Free Edition workspace host URL
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      # Same workspace as ASX. No Azure.
+      host: ${var.workspace_host}

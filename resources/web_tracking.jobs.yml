@@ -1,0 +1,50 @@
+resources:
+  jobs:
+    web_tracking_daily:
+      name: web_tracking_daily
+      # No schedule: historical sample data, manual parameterised runs.
+      # schedule:
+      #   quartz_cron_expression: "0 0 6 * * ?"
+      #   timezone_id: Australia/Sydney
+      #   pause_status: PAUSED
+      parameters:
+        - name: site_id
+          default: google_merchandise_store
+        - name: event_date
+          default: "2021-01-25"
+        - name: end_date
+          default: "2021-01-27"
+      tasks:
+        - task_key: ingest
+          spark_python_task:
+            python_file: ../src/web_tracking/tasks/ingest.py
+            parameters: ["--site-id", "{{job.parameters.site_id}}", "--event-date", "{{job.parameters.event_date}}", "--end-date", "{{job.parameters.end_date}}"]
+          environment_key: serverless
+        - task_key: silver_events
+          depends_on: [{task_key: ingest}]
+          spark_python_task:
+            python_file: ../src/web_tracking/tasks/silver_events.py
+            parameters: ["--site-id", "{{job.parameters.site_id}}", "--event-date", "{{job.parameters.event_date}}", "--end-date", "{{job.parameters.end_date}}"]
+          environment_key: serverless
+        - task_key: silver_sessions
+          depends_on: [{task_key: silver_events}]
+          spark_python_task:
+            python_file: ../src/web_tracking/tasks/silver_sessions.py
+            parameters: ["--site-id", "{{job.parameters.site_id}}", "--event-date", "{{job.parameters.event_date}}", "--end-date", "{{job.parameters.end_date}}"]
+          environment_key: serverless
+        - task_key: dq
+          depends_on: [{task_key: silver_sessions}]
+          spark_python_task:
+            python_file: ../src/web_tracking/tasks/dq.py
+            parameters: ["--site-id", "{{job.parameters.site_id}}", "--event-date", "{{job.parameters.event_date}}", "--end-date", "{{job.parameters.end_date}}"]
+          environment_key: serverless
+        - task_key: gold
+          depends_on: [{task_key: dq}]
+          spark_python_task:
+            python_file: ../src/web_tracking/tasks/gold.py
+            parameters: ["--site-id", "{{job.parameters.site_id}}", "--event-date", "{{job.parameters.event_date}}", "--end-date", "{{job.parameters.end_date}}"]
+          environment_key: serverless
+      environments:
+        - environment_key: serverless
+          spec:
+            environment_version: "2"

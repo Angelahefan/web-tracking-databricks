@@ -1,0 +1,43 @@
+"""Task 2: Bronze -> silver.ga4_events (event_params by key)."""
+
+from web_tracking.tasks.common import CATALOG, date_list, parse_args, spark
+
+
+def param(key, cast="STRING"):
+    return (f"CAST(element_at(transform(filter(event_params, p -> p.key = '{key}'), "
+            f"p -> coalesce(p.value.string_value, CAST(p.value.int_value AS STRING), "
+            f"CAST(p.value.double_value AS STRING))), 1) AS {cast})")
+
+
+def main():
+    args = parse_args()
+    sp = spark()
+    for day in date_list(args.event_date, args.end_date):
+        sp.sql(f"DELETE FROM {CATALOG}.silver.ga4_events "
+               f"WHERE site_id = '{args.site_id}' AND event_date = DATE '{day}'")
+        sp.sql(f"""
+        INSERT INTO {CATALOG}.silver.ga4_events
+        SELECT site_id, event_date, event_timestamp,
+               timestamp_micros(event_timestamp) AS event_ts,
+               event_name, nullif(user_pseudo_id, '') AS user_pseudo_id, user_id,
+               {param('ga_session_id', 'BIGINT')} AS ga_session_id,
+               {param('ga_session_number', 'BIGINT')} AS ga_session_number,
+               {param('session_engaged', 'BIGINT')} AS session_engaged,
+               {param('page_location')} AS page_location,
+               {param('page_title')} AS page_title,
+               {param('source')} AS source,
+               {param('medium')} AS medium,
+               device.category AS device_category,
+               geo.country AS country,
+               ecommerce.transaction_id AS transaction_id,
+               ecommerce.purchase_revenue_in_usd AS purchase_revenue,
+               user_pseudo_id IS NOT NULL AND user_pseudo_id <> '' AS has_user_pseudo_id
+        FROM {CATALOG}.bronze.ga4_events_raw
+        WHERE site_id = '{args.site_id}' AND event_date = DATE '{day}'
+        """)
+        # Slice replace: delete then insert (atomicity caveat in
+        # docs/reviews/phase-6-review.md).
+
+
+if __name__ == "__main__":
+    main()
