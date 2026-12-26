@@ -66,7 +66,7 @@ class TestSessions(unittest.TestCase):
         self.assertTrue(sessions[103]["converted"])
         self.assertEqual(sessions[103]["revenue"], 25.0)
         # Unknown attribution, not first-touch.
-        self.assertEqual(sessions[101]["source"], "unknown")
+        self.assertEqual(sessions[101]["source"], "(direct)")
 
     def test_consent_empty_excluded(self):
         store = self._events()
