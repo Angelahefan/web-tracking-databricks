@@ -14,9 +14,9 @@ from web_tracking.tasks.common import CATALOG, date_list, parse_args, spark
 
 
 def param(key, cast="STRING"):
-    return (f"CAST(element_at(transform(filter(event_params, p -> p.key = '{key}'), "
+    return (f"CAST(get(transform(filter(event_params, p -> p.key = '{key}'), "
             f"p -> coalesce(p.value.string_value, CAST(p.value.int_value AS STRING), "
-            f"CAST(p.value.double_value AS STRING))), 1) AS {cast})")
+            f"CAST(p.value.double_value AS STRING))), 0) AS {cast})")
 
 
 def main():
