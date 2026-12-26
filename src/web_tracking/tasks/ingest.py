@@ -1,4 +1,14 @@
 """Task 1: landing JSONL -> bronze.ga4_events_raw (site/date replace)."""
+import os, sys
+_d = os.getcwd()
+while True:
+    if os.path.isdir(os.path.join(_d, "src", "web_tracking")):
+        sys.path.insert(0, os.path.join(_d, "src")); break
+    if os.path.isdir(os.path.join(_d, "files", "src", "web_tracking")):
+        sys.path.insert(0, os.path.join(_d, "files", "src")); break
+    _parent = os.path.dirname(_d)
+    if _parent == _d: break
+    _d = _parent
 
 from pyspark.sql import functions as F
 
