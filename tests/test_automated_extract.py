@@ -62,7 +62,7 @@ class TestAutomatedExtract(unittest.TestCase):
         self.assertEqual([p.event_date for p in plans],
                          ["2021-01-25", "2021-01-26", "2021-01-27"])
         self.assertEqual(plans[0].key,
-                         "web-tracking/landing/site_id=google_merchandise_store/"
+                         "asx_dev/web-tracking/landing/site_id=google_merchandise_store/"
                          "event_date=2021-01-25/events.jsonl")
         self.assertTrue(plans[0].table.endswith("events_20210125"))
 

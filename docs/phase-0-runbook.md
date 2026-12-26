@@ -9,7 +9,7 @@ proof path only. Nothing here enables billing.
 Automatic path setup (Angela, in GitHub/GCP/AWS consoles, secrets
 never in chat): create GCP workload identity + service account with
 BigQuery read on the source dataset, AWS OIDC role with PutObject
-only on `s3://databricks-stock-stream/web-tracking/landing/*`,
+only on `s3://databricks-stock-stream/asx_dev/web-tracking/landing/*`,
 Databricks token; store names listed in README as GitHub
 secrets/variables; then run workflow_dispatch backfill
 2021-01-25..27. Sandbox cannot do this part (no service accounts);

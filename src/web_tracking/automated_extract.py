@@ -46,7 +46,7 @@ def load_sites(config_path: str | Path) -> list[SiteConfig]:
 
 
 def landing_key(site_id: str, event_date: str) -> str:
-    return f"web-tracking/landing/site_id={site_id}/event_date={event_date}/events.jsonl"
+    return f"asx_dev/web-tracking/landing/site_id={site_id}/event_date={event_date}/events.jsonl"
 
 
 @dataclass(frozen=True)

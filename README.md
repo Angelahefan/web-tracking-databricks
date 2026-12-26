@@ -16,7 +16,7 @@ Phase plan and reviews: `docs/phase-*.md`, `docs/reviews/`.
 
 No site is hard-coded. Sites live in `asx_dev.ops.web_site_config`
 (site_id, source dataset, timezone, currency, enabled). Landing is
-`web-tracking/landing/site_id=<site>/event_date=<date>/events.jsonl`
+`asx_dev/web-tracking/landing/site_id=<site>/event_date=<date>/events.jsonl`
 in the existing `databricks-stock-stream` bucket. Adding a portal is
 a config row plus its landing prefix. Google Merchandise Store GA4
 public sample (2021-01-25..27) is the first site.
@@ -57,7 +57,7 @@ public sample (2021-01-25..27) is the first site.
 `.github/workflows/extract-daily.yml` + `scripts/run_automated_extract.py`:
 for each enabled site in `config/sites.json`, query BigQuery via API,
 export one JSONL per site/day to
-`s3://databricks-stock-stream/web-tracking/landing/site_id=<site>/event_date=<date>/events.jsonl`
+`s3://databricks-stock-stream/asx_dev/web-tracking/landing/site_id=<site>/event_date=<date>/events.jsonl`
 (idempotent overwrite, row-count mismatch fails before upload), then
 trigger Databricks Job `web_tracking_daily` per site.
 

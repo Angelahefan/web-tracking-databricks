@@ -69,7 +69,7 @@ def write_jsonl(events, out_path: Path) -> int:
 
 def landing_key(site_id: str, event_date: str) -> str:
     """S3 landing key for one site/date, per architecture."""
-    return f"web-tracking/landing/site_id={site_id}/event_date={event_date}/events.jsonl"
+    return f"asx_dev/web-tracking/landing/site_id={site_id}/event_date={event_date}/events.jsonl"
 
 
 def main(argv=None) -> int:

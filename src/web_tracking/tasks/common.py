@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 
 CATALOG = "asx_dev"
-LANDING_BASE = "s3://databricks-stock-stream/web-tracking/landing"
+LANDING_BASE = "s3://databricks-stock-stream/asx_dev/web-tracking/landing"
 
 
 def parse_args():

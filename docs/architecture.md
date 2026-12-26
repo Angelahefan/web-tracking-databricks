@@ -104,7 +104,7 @@ Landing delivery is automatic, not manual upload:
   `config/sites.json` (mirrors `ops.web_site_config`; keep both in
   sync), queries BigQuery via API per site, exports one JSONL file
   per site per day, and uploads to
-  `s3://databricks-stock-stream/web-tracking/landing/site_id=<site>/event_date=<date>/events.jsonl`.
+  `s3://databricks-stock-stream/asx_dev/web-tracking/landing/site_id=<site>/event_date=<date>/events.jsonl`.
   Re-runs overwrite the same S3 key (idempotent). Row-count mismatch
   or nesting loss fails the workflow before upload.
 - After upload the workflow triggers Databricks Job
@@ -134,7 +134,7 @@ Landing delivery is automatic, not manual upload:
 
 Landing bucket: reuse the existing ASX bucket
 `databricks-stock-stream` (ap-southeast-2) under prefix
-`web-tracking/landing/`, through the already-proven external
+`asx_dev/web-tracking/landing/`, through the already-proven external
 location `el_asx_dev`. No new bucket, no new IAM role, no new
 storage credential. S3 storage/requests for 3 days are metered
 and expected to be cents, not guaranteed USD 0; check Cost
@@ -147,7 +147,7 @@ GA4 public sample (BigQuery)
   |  GitHub Actions automated API extract, one JSONL per site/day
   |  (dispatch backfill for 2021 sample; schedule gated for live source)
   v
-S3 landing  s3://databricks-stock-stream/web-tracking/landing/
+S3 landing  s3://databricks-stock-stream/asx_dev/web-tracking/landing/
             site_id=<site>/event_date=YYYY-MM-DD/events.jsonl
   |  Databricks Job task 1: ingest (idempotent by site_id + event_date)
   v
