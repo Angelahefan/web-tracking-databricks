@@ -11,6 +11,7 @@ variables:
     default: s3://databricks-stock-stream/asx_dev/web-tracking/landing
   workspace_host:
     description: AWS-side Databricks Free Edition workspace host URL
+    default: https://dbc-8905f1f8-8da3.cloud.databricks.com
 
 targets:
   dev:
