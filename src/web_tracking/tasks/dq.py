@@ -1,5 +1,7 @@
 """Task 4: DQ gate. Fails the Job before Gold on hard failures."""
-import os, sys
+import os
+import sys
+
 _d = os.getcwd()
 while True:
     if os.path.isdir(os.path.join(_d, "src", "web_tracking")):

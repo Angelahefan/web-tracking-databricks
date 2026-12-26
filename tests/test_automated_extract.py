@@ -3,14 +3,13 @@
 import json
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from web_tracking.automated_extract import (  # noqa: E402
-    extract_one, load_sites, plan_backfill, plan_scheduled, run_plans)
-from web_tracking.config import SiteConfig  # noqa: E402
+from web_tracking.automated_extract import extract_one, load_sites, plan_backfill, plan_scheduled, run_plans
+from web_tracking.config import SiteConfig
 
 SITE = SiteConfig(site_id="google_merchandise_store", display_name="GMS",
                   source_type="ga4_bigquery_export",
@@ -68,7 +67,7 @@ class TestAutomatedExtract(unittest.TestCase):
 
     def test_scheduled_plan_yesterday_plus_late_rerun(self):
         # 2026-12-25 03:00 UTC = 2026-12-24 evening in Los Angeles.
-        plans = plan_scheduled([SITE], datetime(2026, 12, 25, 3, 0, tzinfo=timezone.utc))
+        plans = plan_scheduled([SITE], datetime(2026, 12, 25, 3, 0, tzinfo=UTC))
         self.assertEqual([p.event_date for p in plans], ["2026-12-22", "2026-12-23"])
 
     def test_extract_uploads_jsonl_and_overwrites_same_key(self):
@@ -79,7 +78,7 @@ class TestAutomatedExtract(unittest.TestCase):
         self.assertEqual(len(s3.objects), 1)
         self.assertEqual(r1["rows"], 2)
         self.assertEqual(r1["sha256"], r2["sha256"])
-        lines = list(s3.objects.values())[0].decode().strip().split("\n")
+        lines = next(iter(s3.objects.values())).decode().strip().split("\n")
         self.assertEqual(json.loads(lines[0])["event_timestamp"], 1611532800123456)
 
     def test_row_count_mismatch_fails_before_upload(self):

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 SILVER_EVENTS_TABLE = "silver.ga4_events"
 
@@ -23,7 +23,7 @@ def flatten_event(row: dict) -> dict:
     ts_us = row.get("event_timestamp")
     event_ts = None
     if isinstance(ts_us, int):
-        event_ts = datetime.fromtimestamp(ts_us / 1_000_000, tz=timezone.utc).isoformat()
+        event_ts = datetime.fromtimestamp(ts_us / 1_000_000, tz=UTC).isoformat()
     device = row.get("device") or {}
     geo = row.get("geo") or {}
     ecommerce = row.get("ecommerce") or {}

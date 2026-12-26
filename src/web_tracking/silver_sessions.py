@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 SILVER_SESSIONS_TABLE = "silver.ga4_sessions"
@@ -28,8 +28,8 @@ def build_sessions(events: list[dict], site_timezone: str) -> list[dict]:
     for (site_id, pseudo, session_id), evs in sorted(groups.items()):
         evs = sorted(evs, key=lambda e: e["event_timestamp"])
         start_us, end_us = evs[0]["event_timestamp"], evs[-1]["event_timestamp"]
-        start_dt = datetime.fromtimestamp(start_us / 1_000_000, tz=timezone.utc)
-        end_dt = datetime.fromtimestamp(end_us / 1_000_000, tz=timezone.utc)
+        start_dt = datetime.fromtimestamp(start_us / 1_000_000, tz=UTC)
+        end_dt = datetime.fromtimestamp(end_us / 1_000_000, tz=UTC)
         start_event = next((e for e in evs if e["event_name"] == "session_start"), None)
         source = (start_event or {}).get("source") or "unknown"
         medium = (start_event or {}).get("medium") or "unknown"

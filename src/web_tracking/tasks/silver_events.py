@@ -1,5 +1,7 @@
 """Task 2: Bronze -> silver.ga4_events (event_params by key)."""
-import os, sys
+import os
+import sys
+
 _d = os.getcwd()
 while True:
     if os.path.isdir(os.path.join(_d, "src", "web_tracking")):

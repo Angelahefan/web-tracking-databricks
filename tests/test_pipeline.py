@@ -7,13 +7,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from synthetic_data import google_site_landing, second_site_landing  # noqa: E402
-from web_tracking.bronze import ingest_events  # noqa: E402
-from web_tracking.config import SEED_SITES, SiteConfig, landing_path  # noqa: E402
-from web_tracking.dq import run_dq  # noqa: E402
-from web_tracking.pipeline import run_pipeline  # noqa: E402
-from web_tracking.silver_events import flatten_event, param_value  # noqa: E402
-from web_tracking.store import TableStore  # noqa: E402
+from synthetic_data import google_site_landing, second_site_landing
+
+from web_tracking.bronze import ingest_events
+from web_tracking.config import SEED_SITES, SiteConfig, landing_path
+from web_tracking.dq import run_dq
+from web_tracking.pipeline import run_pipeline
+from web_tracking.silver_events import flatten_event, param_value
+from web_tracking.store import TableStore
 
 
 class TestParamExtraction(unittest.TestCase):

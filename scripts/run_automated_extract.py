@@ -15,12 +15,12 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from web_tracking.automated_extract import load_sites, plan_backfill, plan_scheduled, run_plans  # noqa: E402
+from web_tracking.automated_extract import load_sites, plan_backfill, plan_scheduled, run_plans
 
 
 def main(argv=None) -> int:
@@ -37,7 +37,7 @@ def main(argv=None) -> int:
 
     sites = load_sites(args.config)
     if args.mode == "scheduled":
-        plans = plan_scheduled(sites, datetime.now(timezone.utc))
+        plans = plan_scheduled(sites, datetime.now(UTC))
     else:
         if not args.event_date:
             print("backfill mode requires --event-date", file=sys.stderr)
@@ -53,8 +53,8 @@ def main(argv=None) -> int:
         print("STOP: GCP_PROJECT_ID not set (GitHub variable); not extracting.", file=sys.stderr)
         return 2
 
-    from google.cloud import bigquery
     import boto3
+    from google.cloud import bigquery
 
     bq = bigquery.Client(project=args.project)
     s3 = boto3.client("s3", region_name=os.environ.get("AWS_REGION", "ap-southeast-2"))

@@ -83,7 +83,7 @@ class IngestSchemaTest(unittest.TestCase):
 
     def test_bronze_columns_match_setup_order(self):
         bronze = SETUP.split("ga4_events_raw (")[1].split(") USING DELTA")[0]
-        setup_cols = re.findall(r"^  (\w+) ", bronze, re.M)
+        setup_cols = re.findall(r"^  (\w+) ", bronze, re.MULTILINE)
         self.assertEqual(BRONZE_COLUMNS, setup_cols)
         self.assertEqual([name for name, _ in bronze_expressions(REAL_SCHEMA)],
                          setup_cols[2:-2])

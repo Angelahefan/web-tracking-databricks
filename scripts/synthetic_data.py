@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def _us(iso: str) -> int:
-    return int(datetime.fromisoformat(iso).replace(tzinfo=timezone.utc).timestamp() * 1_000_000)
+    return int(datetime.fromisoformat(iso).replace(tzinfo=UTC).timestamp() * 1_000_000)
 
 
 def _param(key, value):

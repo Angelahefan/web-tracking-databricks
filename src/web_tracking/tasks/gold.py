@@ -3,7 +3,9 @@
 Mirrors web_tracking.gold logic in SQL. Funnel ordering uses strictly
 increasing event_timestamp via lagged step timestamps per session.
 """
-import os, sys
+import os
+import sys
+
 _d = os.getcwd()
 while True:
     if os.path.isdir(os.path.join(_d, "src", "web_tracking")):

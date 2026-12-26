@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 BRONZE_TABLE = "bronze.ga4_events_raw"
@@ -19,7 +19,7 @@ def ingest_events(store, site_id: str, event_date: str, events: list[dict], sour
     Nested structs/arrays are kept exactly as landed (replay source).
     Returns the ingested row count for reconciliation.
     """
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     rows = []
     for event in events:
         row = dict(event)

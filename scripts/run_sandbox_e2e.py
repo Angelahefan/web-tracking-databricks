@@ -14,10 +14,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from synthetic_data import google_site_landing, second_site_landing  # noqa: E402
-from web_tracking.config import SEED_SITES, SiteConfig  # noqa: E402
-from web_tracking.pipeline import run_pipeline  # noqa: E402
-from web_tracking.store import TableStore  # noqa: E402
+from synthetic_data import google_site_landing, second_site_landing
+
+from web_tracking.config import SEED_SITES, SiteConfig
+from web_tracking.pipeline import run_pipeline
+from web_tracking.store import TableStore
 
 
 def business_rows(store, table):

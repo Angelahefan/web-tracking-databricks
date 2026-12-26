@@ -6,7 +6,9 @@ expressions from df.schema (casts + typed NULLs for missing fields).
 Only the setup-table columns are selected, in setup order; extra
 GA4 fields are dropped.
 """
-import os, sys
+import os
+import sys
+
 _d = os.getcwd()
 while True:
     if os.path.isdir(os.path.join(_d, "src", "web_tracking")):
