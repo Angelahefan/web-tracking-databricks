@@ -19,4 +19,4 @@ targets:
     default: true
     workspace:
       # Same workspace as ASX. No Azure.
-      host: ${var.workspace_host}
+      host: https://dbc-8905f1f8-8da3.cloud.databricks.com
