@@ -1,4 +1,8 @@
-"""Phase 3: Bronze raw events -> Silver flat events (one row per event)."""
+"""Phase 3: Bronze events -> Silver flat events (one row per event).
+
+user_pseudo_id/user_id/page_location arrive already masked from
+Bronze ingest; geo is reduced to country only here.
+"""
 
 from __future__ import annotations
 
@@ -43,6 +47,9 @@ def flatten_event(row: dict) -> dict:
         "page_title": param_value(row, "page_title"),
         "source": (row.get("traffic_source") or {}).get("source"),
         "medium": (row.get("traffic_source") or {}).get("medium"),
+        "utm_source": row.get("utm_source"),
+        "utm_medium": row.get("utm_medium"),
+        "utm_campaign": row.get("utm_campaign"),
         "device_category": device.get("category"),
         "country": geo.get("country"),
         "transaction_id": ecommerce.get("transaction_id"),

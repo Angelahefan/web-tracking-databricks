@@ -118,6 +118,11 @@ class IngestSchemaTest(unittest.TestCase):
                 "item_revenue_in_usd"]}),
         }
         for name, expr in bronze_expressions(full):
+            if name == "geo":
+                # Masking: region/city are nulled at ingest by design.
+                self.assertIn("'region', cast(null as string)", expr)
+                self.assertIn("'city', cast(null as string)", expr)
+                continue
             self.assertNotIn("cast(null", expr, name)
 
 

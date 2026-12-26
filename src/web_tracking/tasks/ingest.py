@@ -1,10 +1,13 @@
-"""Task 1: landing JSONL -> bronze.ga4_events_raw (site/date replace).
+"""Task 1: landing JSONL -> bronze.ga4_events_raw (site/date replace, masked).
 
 BigQuery JSON export encodes INT64 as strings and omits all-null
 fields at any nesting level; bronze_schema builds schema-aware
 expressions from df.schema (casts + typed NULLs for missing fields).
 Only the setup-table columns are selected, in setup order; extra
-GA4 fields are dropped.
+GA4 fields are dropped. Masking (salted hash of user_pseudo_id/
+user_id, page_location query stripped, geo region/city nulled) is
+applied in the alignment expressions, so Bronze never stores the
+original identifiers. Salt: WEB_TRACKING_MASK_SALT env/secret.
 """
 import os
 import sys

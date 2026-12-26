@@ -40,6 +40,9 @@ CREATE TABLE IF NOT EXISTS asx_dev.bronze.ga4_events_raw (
   geo STRUCT<continent STRING, country STRING, region STRING, city STRING>,
   traffic_source STRUCT<name STRING, medium STRING, source STRING>,
   ecommerce STRUCT<total_item_quantity BIGINT, purchase_revenue_in_usd DOUBLE, purchase_revenue DOUBLE, refund_value_in_usd DOUBLE, shipping_value_in_usd DOUBLE, tax_value_in_usd DOUBLE, unique_items BIGINT, transaction_id STRING>,
+  utm_source STRING,
+  utm_medium STRING,
+  utm_campaign STRING,
   items ARRAY<STRUCT<item_id STRING, item_name STRING, item_brand STRING, item_variant STRING, item_category STRING, price_in_usd DOUBLE, price DOUBLE, quantity BIGINT, item_revenue_in_usd DOUBLE>>,
   _ingested_at TIMESTAMP,
   _source_file STRING
@@ -61,6 +64,9 @@ CREATE TABLE IF NOT EXISTS asx_dev.silver.ga4_events (
   page_title STRING,
   source STRING,
   medium STRING,
+  utm_source STRING,
+  utm_medium STRING,
+  utm_campaign STRING,
   device_category STRING,
   country STRING,
   transaction_id STRING,
@@ -134,3 +140,7 @@ CREATE TABLE IF NOT EXISTS asx_dev.ops.web_pipeline_runs (
   details STRING,
   recorded_at TIMESTAMP
 ) USING DELTA;
+
+-- Existing tables (created before 2026-12-26 masking/UTM): run once.
+-- ALTER TABLE asx_dev.bronze.ga4_events_raw ADD COLUMNS (utm_source STRING, utm_medium STRING, utm_campaign STRING);
+-- ALTER TABLE asx_dev.silver.ga4_events ADD COLUMNS (utm_source STRING, utm_medium STRING, utm_campaign STRING);

@@ -12,7 +12,7 @@ repo:Angelahefan@60181005/web-tracking-databricks@1510049492) to
 S3 `asx_dev/web-tracking/landing/...`. Bronze rows
 41,718 / 42,232 / 48,665; funnel sessions by session-start date
 1,225 / 4,142 / 4,022 / 3,218; rerun of the same range left counts
-unchanged (idempotency verified). 22 unit tests, ruff clean.
+unchanged (idempotency verified). 33 unit tests (incl. masking at Bronze ingest, added 2026-12-26).
 Schedule stays gated off while the source is the historical sample.
 Decisions already made by Angela on 2026-12-24 (including later revisions):
 
@@ -190,14 +190,45 @@ one-line config change before code is written — her call at
 confirmation.
 
 ### Bronze — `ga4_events_raw`
-- Raw events exactly as landed, plus `site_id`, `_ingested_at`,
-  `_source_file`, `event_date` partition column.
-- Raw events are append-originated; a controlled site/date reload
+- Events as landed, plus `site_id`, `_ingested_at`, `_source_file`,
+  `event_date` partition column — **masked at ingest** (Angela,
+  2026-12-26): Bronze never stores the original identifiers.
+- Events are append-originated; a controlled site/date reload
   replaces the affected site/date slice using a single atomic Delta overwrite (idempotent by site_id + event_date,
   same discipline as the
   medical landing reload and ASX backfill).
-- Nested structs/arrays kept nested. Bronze is the replay source:
-  Silver logic can change and be rebuilt without re-extracting.
+- Nested structs/arrays kept nested. Bronze is the replay source for
+  Silver logic changes, within the masking limits below.
+
+### Data masking (at Bronze ingest)
+Applied in the ingest alignment expressions
+(`tasks/bronze_schema.py` + `web_tracking/masking.py`; sandbox mirror
+in `bronze.py`), so Silver/sessions/Gold inherit masked values and
+are never re-hashed:
+- `user_pseudo_id` and `user_id`: salted SHA-256,
+  `sha2(concat(salt, ':', id), 256)`; empty/consent-denied IDs stay
+  NULL. Deterministic, so sessionisation, distinct-user counts and
+  the duplicate check are unchanged. This is pseudonymisation, not
+  anonymisation: anyone with the salt and a raw ID can recompute
+  the hash.
+- `page_location` (in `event_params`): `utm_source`/`utm_medium`/
+  `utm_campaign` extracted into Bronze columns (carried to Silver
+  `ga4_events`) before the query string and fragment are stripped —
+  the rest can carry emails, tokens, search terms.
+- `geo`: region/city nulled at ingest; Silver keeps country only.
+- Salt from `WEB_TRACKING_MASK_SALT` env/secret. The code default is
+  a documented dev-only salt, acceptable only for this public
+  sample; a real deployment must inject a secret salt.
+- Trade-offs of masking this early: Bronze is **not** an exact copy
+  of the source. The raw ID, full URL and city/region cannot be
+  recovered from Bronze, and changing the masking rules or rotating
+  the salt cannot be done from Bronze alone — it requires
+  re-ingesting from the landing files / re-extracting from source,
+  and a salt rotation changes every hash (longitudinal joins break
+  unless the full window is rebuilt). The S3 landing JSONL still
+  contains the original values, so landing must stay
+  access-restricted with short retention; masking Bronze does not
+  make the landing zone safe to share.
 
 ### Silver — `ga4_events` and `ga4_sessions`
 - `ga4_events`: one row per event, flattened: site_id, event_ts (timestamp

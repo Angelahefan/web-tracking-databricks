@@ -12,7 +12,13 @@ BigQuery JSON export has two quirks this handles:
 
 Target schema mirrors setup/setup_unity_catalog.sql bronze.ga4_events_raw
 (minus site_id/event_date/_ingested_at/_source_file, added by ingest).
+
+Masking is applied in these expressions (web_tracking.masking), so
+Bronze never stores the original user_pseudo_id/user_id, the
+page_location query string, or geo region/city.
 """
+
+from web_tracking.masking import UTM_KEYS, sql_hash_expr, sql_strip_url_query, sql_utm_expr
 
 # (name, type) where type is a primitive name, ("struct", [fields])
 # or ("array", [element fields]).
@@ -63,6 +69,9 @@ BRONZE_TARGET = [
         ("unique_items", "bigint"),
         ("transaction_id", "string"),
     ])),
+    ("utm_source", "string"),
+    ("utm_medium", "string"),
+    ("utm_campaign", "string"),
     ("items", ("array", [
         ("item_id", "string"),
         ("item_name", "string"),
@@ -123,20 +132,28 @@ def _lookup(source_fields, name):
     return lowered.get(name.lower())
 
 
-def _build_expr(path, target_type, source_node, depth=0):
+def _build_expr(path, target_type, source_node, depth=0, column=None):
     if source_node is None:
         return f"cast(null as {sql_type(target_type)})"
     if isinstance(target_type, str):
+        if path in ("user_pseudo_id", "user_id"):
+            return sql_hash_expr(path)
+        if path in ("geo.region", "geo.city"):
+            return "cast(null as string)"
+        if column == "event_params" and path == "x.value.string_value":
+            stripped = sql_strip_url_query("x.value.string_value")
+            return (f"CASE WHEN x.key = 'page_location' THEN {stripped} "
+                    f"ELSE cast(x.value.string_value as string) END")
         return f"cast({path} as {target_type})"
     kind, fields = target_type
     if kind == "struct":
-        parts = [f"'{name}', {_build_expr(f'{path}.{name}', t, _lookup(source_node, name), depth)}"
+        parts = [f"'{name}', {_build_expr(f'{path}.{name}', t, _lookup(source_node, name), depth, column)}"
                  for name, t in fields]
         return f"named_struct({', '.join(parts)})"
     # array of structs
     element = source_node[1] if isinstance(source_node, tuple) else None
     var = "x" if depth == 0 else f"x{depth}"
-    parts = [f"'{name}', {_build_expr(f'{var}.{name}', t, _lookup(element, name), depth + 1)}"
+    parts = [f"'{name}', {_build_expr(f'{var}.{name}', t, _lookup(element, name), depth + 1, column)}"
              for name, t in fields]
     return f"transform({path}, {var} -> named_struct({', '.join(parts)}))"
 
@@ -148,5 +165,15 @@ def bronze_expressions(schema):
     field -> type (dict = struct, ("array", element) = array).
     """
     source = _normalize(schema)
-    return [(name, _build_expr(name, target_type, _lookup(source, name)))
-            for name, target_type in BRONZE_TARGET]
+    exprs = []
+    for name, target_type in BRONZE_TARGET:
+        if name in UTM_KEYS:
+            # Derived from the original page_location query at ingest,
+            # before masking strips it; absent event_params -> NULL.
+            expr = (sql_utm_expr(name) if _lookup(source, "event_params") is not None
+                    else "cast(null as string)")
+            exprs.append((name, expr))
+        else:
+            exprs.append((name, _build_expr(
+                name, target_type, _lookup(source, name), column=name)))
+    return exprs

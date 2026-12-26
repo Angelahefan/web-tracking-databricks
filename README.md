@@ -39,6 +39,27 @@ public sample (2021-01-25..27) is the first site.
   events, USD as landed, no FX conversion. Repeated/missing
   transaction IDs are reported in DQ, not silently deduplicated.
 
+## Data masking
+
+Masking is applied at Bronze ingest, so `bronze.ga4_events_raw`
+never stores the original identifiers, and Silver/sessions/Gold
+inherit the masked values:
+
+- `user_pseudo_id` / `user_id`: salted SHA-256
+  (`sha2(concat(salt, ':', id), 256)`), empty IDs stay NULL.
+  Sessionisation and distinct-user counts are unchanged. This is
+  pseudonymisation, not anonymisation.
+- `page_location`: `utm_source`/`utm_medium`/`utm_campaign` are
+  extracted into Bronze/Silver columns first, then the query string
+  and fragment are stripped at ingest.
+- `geo`: region/city nulled at ingest; Silver keeps country only.
+- Salt: `WEB_TRACKING_MASK_SALT` env/secret; the code default is a
+  dev-only salt for this public sample. Rotating the salt changes
+  every hash and requires re-ingesting from landing/source —
+  Bronze is not an exact source copy and cannot be re-masked. The
+  S3 landing files still hold the original values and must stay
+  access-restricted.
+
 ## Honest limitations
 
 - Public historical sample only; not a live GA4 connection. Numbers

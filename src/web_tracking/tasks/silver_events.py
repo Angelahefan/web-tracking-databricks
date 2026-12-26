@@ -1,4 +1,8 @@
-"""Task 2: Bronze -> silver.ga4_events (event_params by key)."""
+"""Task 2: Bronze -> silver.ga4_events (event_params by key).
+
+Identifiers/page_location are already masked at Bronze ingest;
+no re-hashing here (that would break Bronze/Silver consistency).
+"""
 import os
 import sys
 
@@ -39,6 +43,7 @@ def main():
                {param('page_title')} AS page_title,
                traffic_source.source AS source,
                traffic_source.medium AS medium,
+               utm_source, utm_medium, utm_campaign,
                device.category AS device_category,
                geo.country AS country,
                ecommerce.transaction_id AS transaction_id,
