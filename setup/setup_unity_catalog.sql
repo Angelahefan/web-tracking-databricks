@@ -142,5 +142,5 @@ CREATE TABLE IF NOT EXISTS asx_dev.ops.web_pipeline_runs (
 ) USING DELTA;
 
 -- Existing tables (created before 2026-12-26 masking/UTM): run once.
--- ALTER TABLE asx_dev.bronze.ga4_events_raw ADD COLUMNS (utm_source STRING, utm_medium STRING, utm_campaign STRING);
--- ALTER TABLE asx_dev.silver.ga4_events ADD COLUMNS (utm_source STRING, utm_medium STRING, utm_campaign STRING);
+-- ALTER TABLE asx_dev.bronze.ga4_events_raw ADD COLUMNS (utm_source STRING, utm_medium STRING, utm_campaign STRING); -- appended at end; Silver INSERT uses explicit column list
+-- ALTER TABLE asx_dev.silver.ga4_events ADD COLUMNS (utm_source STRING, utm_medium STRING, utm_campaign STRING); -- appended at end; Silver INSERT uses explicit column list

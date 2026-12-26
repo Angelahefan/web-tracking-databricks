@@ -33,6 +33,11 @@ def main():
                f"WHERE site_id = '{args.site_id}' AND event_date = DATE '{day}'")
         sp.sql(f"""
         INSERT INTO {CATALOG}.silver.ga4_events
+          (site_id, event_date, event_timestamp, event_ts, event_name,
+           user_pseudo_id, user_id, ga_session_id, ga_session_number,
+           session_engaged, page_location, page_title, source, medium,
+           utm_source, utm_medium, utm_campaign, device_category,
+           country, transaction_id, purchase_revenue, has_user_pseudo_id)
         SELECT site_id, event_date, event_timestamp,
                timestamp_micros(event_timestamp) AS event_ts,
                event_name, nullif(user_pseudo_id, '') AS user_pseudo_id, user_id,
