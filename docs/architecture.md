@@ -1,8 +1,19 @@
 # Web Tracking Pipeline — Architecture (for Angela's confirmation)
 
 Status: CONFIRMED 2026-12-24 evening; automatic landing delivery
-added same evening at Angela's instruction. Code built and
-sandbox-tested locally; nothing deployed to cloud yet.
+added same evening at Angela's instruction. BUILT AND VERIFIED
+2026-12-26: bundle deployed via GitHub Actions, Job
+`web_tracking_daily` (ingest/silver_events/silver_sessions/dq/gold)
+ran 2021-01-25..27 on Databricks Free Edition. 2021-01-25 was the
+manual Phase 0 proof; 2021-01-26/27 landed via automatic GitHub
+Actions extract (GCP Workload Identity, no billing bound; AWS OIDC
+role `web-tracking-extract`, immutable sub
+repo:Angelahefan@60181005/web-tracking-databricks@1510049492) to
+S3 `asx_dev/web-tracking/landing/...`. Bronze rows
+41,718 / 42,232 / 48,665; funnel sessions by session-start date
+1,225 / 4,142 / 4,022 / 3,218; rerun of the same range left counts
+unchanged (idempotency verified). 22 unit tests, ruff clean.
+Schedule stays gated off while the source is the historical sample.
 Decisions already made by Angela on 2026-12-24 (including later revisions):
 
 - Source: GA4 public sample data (Google Merchandise Store).

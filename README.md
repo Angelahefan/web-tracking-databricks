@@ -74,10 +74,12 @@ trigger Databricks Job `web_tracking_daily` per site.
   `AWS_ROLE_ARN`, `DATABRICKS_HOST`, `DATABRICKS_TOKEN`.
   Variables: `GCP_PROJECT_ID`, `AWS_REGION`, `DATABRICKS_JOB_ID`,
   `WEB_TRACKING_SCHEDULE_ENABLED`.
-- Limitation: BigQuery Sandbox cannot provide service-account
-  credentials for unattended runs. Automatic extract needs a real
-  GCP project; enabling billing is Angela's decision with exact
-  cost first. Sandbox manual export is Phase 0 proof only.
+- Verified 2026-12-26: real GCP project `web-tracking-angela` with
+  Workload Identity (no billing bound, public dataset free tier),
+  AWS OIDC role `web-tracking-extract`; automatic extract landed
+  2021-01-26 (42,232 rows) and 2021-01-27 (48,665 rows), Job ran
+  2021-01-25..27 (Bronze 41,718/42,232/48,665), rerun idempotency
+  verified. Schedule gated off for the historical sample.
 
 ## Run
 
