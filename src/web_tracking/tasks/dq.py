@@ -17,8 +17,8 @@ def main():
     args = parse_args()
     sp = spark()
     bronze = sp.sql(f"SELECT count(*) c FROM {CATALOG}.bronze.ga4_events_raw WHERE site_id='{args.site_id}'").first().c
-    silver = sp.sql(f"SELECT count(*) c, count_if(event_name IS NULL) nulls, "
-                    f"count_if(user_pseudo_id IS NULL) empty_id FROM {CATALOG}.silver.ga4_events "
+    silver = sp.sql(f"SELECT count(*) c, coalesce(sum(CASE WHEN event_name IS NULL THEN 1 ELSE 0 END), 0) nulls, "
+                    f"coalesce(sum(CASE WHEN user_pseudo_id IS NULL THEN 1 ELSE 0 END), 0) empty_id FROM {CATALOG}.silver.ga4_events "
                     f"WHERE site_id='{args.site_id}'").first()
     print(f"bronze={bronze} silver={silver.c} null_event_name={silver.nulls} empty_id={silver.empty_id}")
     assert bronze == silver.c, "bronze/silver count mismatch"

@@ -25,14 +25,14 @@ def main():
            CAST(from_utc_timestamp(min(event_ts), '{tz}') AS DATE) AS session_start_date,
            min(event_ts), max(event_ts),
            (max(event_timestamp) - min(event_timestamp)) / 1000000.0,
-           count_if(event_name = 'page_view'), count(*),
+           sum(CASE WHEN event_name = 'page_view' THEN 1 ELSE 0 END), count(*),
            max(session_engaged) = 1,
            min_by(page_location, event_timestamp),
-           coalesce(max_if(source, event_name = 'session_start'), 'unknown'),
-           coalesce(max_if(medium, event_name = 'session_start'), 'unknown'),
-           count_if(event_name = 'purchase') > 0,
-           count_if(event_name = 'purchase'),
-           coalesce(sum_if(purchase_revenue, event_name = 'purchase'), 0.0)
+           coalesce(max(CASE WHEN event_name = 'session_start' THEN source END), 'unknown'),
+           coalesce(max(CASE WHEN event_name = 'session_start' THEN medium END), 'unknown'),
+           sum(CASE WHEN event_name = 'purchase' THEN 1 ELSE 0 END) > 0,
+           sum(CASE WHEN event_name = 'purchase' THEN 1 ELSE 0 END),
+           coalesce(sum(CASE WHEN event_name = 'purchase' THEN purchase_revenue ELSE 0 END), 0.0)
     FROM {CATALOG}.silver.ga4_events
     WHERE site_id = '{args.site_id}'
       AND user_pseudo_id IS NOT NULL AND ga_session_id IS NOT NULL
