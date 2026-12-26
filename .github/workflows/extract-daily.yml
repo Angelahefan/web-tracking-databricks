@@ -37,7 +37,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write  # OIDC for GCP workload identity + AWS role
+  id-token: write
 
 concurrency:
   group: extract-daily
