@@ -13,7 +13,7 @@ resources:
         - name: event_date
           default: "2021-01-25"
         - name: end_date
-          default: "2021-01-27"
+          default: "2021-01-25"
       tasks:
         - task_key: ingest
           spark_python_task:
