@@ -142,7 +142,7 @@ class TestBronzeSchemaMasking(unittest.TestCase):
         self.assertIn("'region', cast(null as string)", exprs["geo"])
         self.assertIn("'city', cast(null as string)", exprs["geo"])
         self.assertIn("'country', cast(geo.country as string)", exprs["geo"])
-        self.assertIn("parse_url(p.value.string_value, 'QUERY', 'utm_source')",
+        self.assertIn("try_parse_url(p.value.string_value, 'QUERY', 'utm_source')",
                       exprs["utm_source"])
         self.assertIn("'utm_campaign'", exprs["utm_campaign"])
 

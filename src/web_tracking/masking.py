@@ -87,7 +87,7 @@ def sql_utm_expr(key: str) -> str:
     Must run on the original URL, before sql_strip_url_query.
     """
     return (f"get(transform(filter(event_params, p -> p.key = 'page_location'), "
-            f"p -> nullif(parse_url(p.value.string_value, 'QUERY', '{key}'), '')), 0)")
+            f"p -> nullif(try_parse_url(p.value.string_value, 'QUERY', '{key}'), '')), 0)")
 
 
 def mask_event(event: dict, salt: str | None = None) -> dict:
