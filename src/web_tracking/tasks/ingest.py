@@ -48,7 +48,7 @@ def main():
         df = align_bronze(sp.read.json(path), args.site_id, day, path)
         replace_where(df, f"{CATALOG}.bronze.ga4_events_raw",
                       f"site_id = '{args.site_id}' AND event_date = DATE '{day}'")
-        print(day, df.count())
+        print("masking-v2", day, df.count())
 
 
 if __name__ == "__main__":
