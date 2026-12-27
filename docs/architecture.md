@@ -13,6 +13,14 @@ S3 `asx_dev/web-tracking/landing/...`. Bronze rows
 41,718 / 42,232 / 48,665; funnel sessions by session-start date
 1,225 / 4,142 / 4,022 / 3,218; rerun of the same range left counts
 unchanged (idempotency verified). 33 unit tests (incl. masking at Bronze ingest, added 2026-12-26).
+Masking runtime verified 2026-12-27: Bronze `user_pseudo_id`
+length 64 (salted SHA-256), `geo.city` NULL, Silver
+`page_location` rows containing `?` = 0, Bronze counts unchanged
+41,718 / 42,232 / 48,665; `utm_source` 0 non-null of 132,615 in
+this sample (no UTM in source, not a failure). First rerun after
+deploy still showed raw 18-char IDs; an ingest log version marker
+(`masking-v2`) proved the new bundle was actually running before
+verification passed — a green deploy alone is not runtime proof.
 Schedule stays gated off while the source is the historical sample.
 Decisions already made by Angela on 2026-12-24 (including later revisions):
 

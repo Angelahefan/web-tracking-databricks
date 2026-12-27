@@ -110,3 +110,6 @@ Phase 0 proof extract: see `docs/phase-0-runbook.md` (Angela's
 BigQuery Sandbox, 2021-01-25 verified 41,718 rows in console).
 Automatic extract dry-run: `python scripts/run_automated_extract.py --mode backfill --event-date 2021-01-25 --end-date 2021-01-27 --dry-run`
 Databricks: `databricks bundle deploy` only with Angela's approval.
+
+Runtime verified 2026-12-27 (hash length 64, city NULL,
+page_location query strings stripped, counts unchanged).
