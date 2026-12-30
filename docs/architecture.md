@@ -208,6 +208,14 @@ confirmation.
 - Nested structs/arrays kept nested. Bronze is the replay source for
   Silver logic changes, within the masking limits below.
 
+### Data classification registry
+`ops.data_classification` (seeded by `setup/setup_unity_catalog.sql`,
+MERGE on table+field so re-running setup refreshes it) records each
+classified Bronze field, sensitivity (high/medium/low) and masking
+method. Registry only: enforcement stays in `masking.py` /
+`bronze_schema.py`; `DATA_CLASSIFICATION` in `masking.py` mirrors the
+rows and a unit test keeps them in sync. No job task refreshes it.
+
 ### Data masking (at Bronze ingest)
 Applied in the ingest alignment expressions
 (`tasks/bronze_schema.py` + `web_tracking/masking.py`; sandbox mirror

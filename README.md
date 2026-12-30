@@ -60,6 +60,12 @@ inherit the masked values:
   S3 landing files still hold the original values and must stay
   access-restricted.
 
+- Registry: `ops.data_classification` (seeded by
+  `setup/setup_unity_catalog.sql`) records each classified field,
+  its sensitivity and masking method. It is a governance registry
+  only; enforcement stays in the masking code, and a unit test keeps
+  the registry rows in sync with `masking.py`.
+
 ## Honest limitations
 
 - Public historical sample only; not a live GA4 connection. Numbers

@@ -152,5 +152,20 @@ class TestBronzeSchemaMasking(unittest.TestCase):
         self.assertEqual(exprs["utm_source"], "cast(null as string)")
 
 
+class TestClassificationRegistry(unittest.TestCase):
+    def test_setup_sql_seeds_every_classified_field(self):
+        from pathlib import Path
+
+        from web_tracking.masking import DATA_CLASSIFICATION
+
+        sql = (Path(__file__).parent.parent
+               / "setup" / "setup_unity_catalog.sql").read_text()
+        self.assertIn("ops.data_classification", sql)
+        for field, sensitivity, method in DATA_CLASSIFICATION:
+            self.assertIn(f"'{field}'", sql)
+            self.assertIn(f"'{sensitivity}'", sql)
+            self.assertIn(f"'{method}'", sql)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -33,6 +33,22 @@ from urllib.parse import parse_qs, urlsplit
 
 UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign")
 
+# Governance registry mirror: (field, sensitivity, masking_method).
+# Seeded into ops.data_classification by setup/setup_unity_catalog.sql;
+# a unit test keeps the two in sync. Registry only -- the masking
+# functions below are the enforcement.
+DATA_CLASSIFICATION = (
+    ("user_pseudo_id", "high", "salted_sha256"),
+    ("user_id", "high", "salted_sha256"),
+    ("event_params.page_location", "medium", "strip_query_and_fragment"),
+    ("geo.region", "medium", "null"),
+    ("geo.city", "medium", "null"),
+    ("geo.country", "low", "keep"),
+    ("utm_source", "low", "keep"),
+    ("utm_medium", "low", "keep"),
+    ("utm_campaign", "low", "keep"),
+)
+
 DEV_DEFAULT_SALT = "dev-only-web-tracking-salt-change-me"
 SALT_ENV_VAR = "WEB_TRACKING_MASK_SALT"
 

@@ -144,3 +144,34 @@ CREATE TABLE IF NOT EXISTS asx_dev.ops.web_pipeline_runs (
 -- Existing tables (created before 2026-12-26 masking/UTM): run once.
 -- ALTER TABLE asx_dev.bronze.ga4_events_raw ADD COLUMNS (utm_source STRING, utm_medium STRING, utm_campaign STRING); -- appended at end; Silver INSERT uses explicit column list
 -- ALTER TABLE asx_dev.silver.ga4_events ADD COLUMNS (utm_source STRING, utm_medium STRING, utm_campaign STRING); -- appended at end; Silver INSERT uses explicit column list
+
+-- Data classification registry (governance): one row per classified
+-- field, recording sensitivity and the masking applied at Bronze
+-- ingest. Registry only -- enforcement stays in masking.py /
+-- bronze_schema.py. Re-running this file refreshes the rows (MERGE).
+CREATE TABLE IF NOT EXISTS asx_dev.ops.data_classification (
+  table_name STRING,
+  field_name STRING,
+  sensitivity STRING,
+  masking_method STRING,
+  applied_at STRING,
+  notes STRING
+) USING DELTA;
+
+MERGE INTO asx_dev.ops.data_classification AS t
+USING (
+  SELECT * FROM VALUES
+    ('bronze.ga4_events_raw', 'user_pseudo_id', 'high', 'salted_sha256', 'bronze_ingest', 'Pseudonymisation, not anonymisation; empty ID stays NULL'),
+    ('bronze.ga4_events_raw', 'user_id', 'high', 'salted_sha256', 'bronze_ingest', 'Pseudonymisation, not anonymisation; empty ID stays NULL'),
+    ('bronze.ga4_events_raw', 'event_params.page_location', 'medium', 'strip_query_and_fragment', 'bronze_ingest', 'UTM extracted to utm_* columns before stripping'),
+    ('bronze.ga4_events_raw', 'geo.region', 'medium', 'null', 'bronze_ingest', 'Region not stored; country kept'),
+    ('bronze.ga4_events_raw', 'geo.city', 'medium', 'null', 'bronze_ingest', 'City not stored; country kept'),
+    ('bronze.ga4_events_raw', 'geo.country', 'low', 'keep', 'bronze_ingest', 'Country retained for reporting'),
+    ('bronze.ga4_events_raw', 'utm_source', 'low', 'keep', 'bronze_ingest', 'Extracted from page_location before stripping'),
+    ('bronze.ga4_events_raw', 'utm_medium', 'low', 'keep', 'bronze_ingest', 'Extracted from page_location before stripping'),
+    ('bronze.ga4_events_raw', 'utm_campaign', 'low', 'keep', 'bronze_ingest', 'Extracted from page_location before stripping')
+  AS v(table_name, field_name, sensitivity, masking_method, applied_at, notes)
+) AS s
+ON t.table_name = s.table_name AND t.field_name = s.field_name
+WHEN MATCHED THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *;
